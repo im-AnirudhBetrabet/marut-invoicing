@@ -11,17 +11,17 @@ const MAX_ITEMS = 100;
 const MAX_BODY_BYTES = 180_000;
 const PAPER = "#ffffff";
 export type DocKind = "proforma" | "sales";
-export type Product                    = "Pak Choi Microgreens" | "Pink Radish Microgreens" | "Purple Radish Microgreens" | "Red Radish Microgreens" | "White Radish Microgreens" | "Broccoli Microgreens" | "Fenugreek Microgreens" | "Pea Shoots Microgreens" | "Sunflower Microgreens" | "Mustard Microgreens" | "Mixed Microgreens" | "Green Moong dal Sprouts" | "Black Channa Sprouts" | "Horsegram Sprouts" | "Black Eyed Pea Sprouts" | "Green Pea Sprouts" | "Fenugreek Sprouts" | "Mixed Sprouts" | "Mixed Edible Flowers";
-export const PRODUCTS: Product[]       = ["Pak Choi Microgreens" , "Pink Radish Microgreens" , "Purple Radish Microgreens" , "Red Radish Microgreens" , "White Radish Microgreens" , "Broccoli Microgreens" , "Fenugreek Microgreens" , "Pea Shoots Microgreens", "Sunflower Microgreens", "Mustard Microgreens", "Mixed Microgreens", "Green Moong dal Sprouts", "Black Channa Sprouts", "Horsegram Sprouts", "Black Eyed Pea Sprouts", "Green Pea Sprouts", "Fenugreek Sprouts", "Mixed Sprouts", "Mixed Edible Flowers"];
+export type Product = "Pak Choi Microgreens" | "Pink Radish Microgreens" | "Purple Radish Microgreens" | "Red Radish Microgreens" | "White Radish Microgreens" | "Broccoli Microgreens" | "Fenugreek Microgreens" | "Pea Shoots Microgreens" | "Sunflower Microgreens" | "Mustard Microgreens" | "Mixed Microgreens" | "Green Moong dal Sprouts" | "Black Channa Sprouts" | "Horsegram Sprouts" | "Black Eyed Pea Sprouts" | "Green Pea Sprouts" | "Fenugreek Sprouts" | "Mixed Sprouts" | "Mixed Edible Flowers";
+export const PRODUCTS: Product[] = ["Pak Choi Microgreens", "Pink Radish Microgreens", "Purple Radish Microgreens", "Red Radish Microgreens", "White Radish Microgreens", "Broccoli Microgreens", "Fenugreek Microgreens", "Pea Shoots Microgreens", "Sunflower Microgreens", "Mustard Microgreens", "Mixed Microgreens", "Green Moong dal Sprouts", "Black Channa Sprouts", "Horsegram Sprouts", "Black Eyed Pea Sprouts", "Green Pea Sprouts", "Fenugreek Sprouts", "Mixed Sprouts", "Mixed Edible Flowers"];
 type DeliveryDay = | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
-export interface LineItem { id: string; product: Product; pack:  "15 g" | "25 g" | "50 g" | "60 g" | "100 g" | "250 g" | "500 g"; qty: number; rate: number; }
+export interface LineItem { id: string; product: Product; pack: "15 g" | "25 g" | "50 g" | "60 g" | "100 g" | "250 g" | "500 g"; unit: "pack" | "box"; boxDescription: string; qty: number; rate: number; }
 export interface InvoiceState {
   kind: DocKind; number: string; issueDate: string; validUntil: string; reference: string;
   customer: string; customerGstin: string; showGstin: boolean; gstin: string; phone: string; email: string; address: string; items: LineItem[];
   deliveryDays: DeliveryDay[]; orderConfirmed: boolean; terms: string; notes: string;
 }
 
-export const PACKS: LineItem["pack"][] = [ "15 g" , "25 g" ,"50 g", "60 g", "100 g", "250 g", "500 g"];
+export const PACKS: LineItem["pack"][] = ["15 g", "25 g", "50 g", "60 g", "100 g", "250 g", "500 g"];
 function text(value: unknown, max = 500): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
@@ -50,11 +50,17 @@ function normalizeInvoice(input: unknown): InvoiceState | null {
   for (const item of rawItems) {
     if (!item || typeof item !== "object") return null;
     const row = item as Record<string, unknown>;
-    if (!PRODUCTS.includes(row.product as never) || !PACKS.includes(row.pack as never)) return null;
+    if (!PRODUCTS.includes(row.product as never)) return null;
+    const product = row.product as LineItem["product"];
+    const unit = row.unit === "box" && product === "Mixed Edible Flowers" ? "box" : "pack";
+    if (unit === "pack" && !PACKS.includes(row.pack as never)) return null;
+    if (product === "Mixed Edible Flowers" && row.unit !== "box") return null;
     items.push({
       id: text(row.id, 80) || crypto.randomUUID(),
-      product: row.product as LineItem["product"],
-      pack: row.pack as LineItem["pack"],
+      product,
+      pack: PACKS.includes(row.pack as never) ? row.pack as LineItem["pack"] : "100 g",
+      unit,
+      boxDescription: unit === "box" ? text(row.boxDescription, 80) : "",
       qty: finite(row.qty, 1, 1, 100_000),
       rate: finite(row.rate),
     });
@@ -74,11 +80,11 @@ function normalizeInvoice(input: unknown): InvoiceState | null {
   ];
 
   const deliveryDays: DeliveryDay[] =
-  raw.kind === "proforma" && Array.isArray(raw.deliveryDays)
-    ? allowedDeliveryDays.filter(day =>
+    raw.kind === "proforma" && Array.isArray(raw.deliveryDays)
+      ? allowedDeliveryDays.filter(day =>
         (raw.deliveryDays as unknown[]).includes(day)
       )
-    : [];
+      : [];
   return {
     kind: raw.kind,
     number,

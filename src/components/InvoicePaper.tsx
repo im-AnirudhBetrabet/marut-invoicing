@@ -2,7 +2,7 @@ import type { InvoiceState, DeliveryDay } from "../lib/types";
 import { Clock3, Info, PackageCheck, CreditCard, ReceiptText, OctagonAlert, CalendarDays, Sprout } from "lucide-react";
 import { amountWords, formatIndianMobile, money } from "../lib/money";
 const fmt = (d: string) => d ? new Intl.DateTimeFormat("en-IN", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(`${d}T00:00:00`)) : "—";
-const DELIVERY_DAYS: DeliveryDay[] = [ "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", ];
+const DELIVERY_DAYS: DeliveryDay[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",];
 export default function InvoicePaper({ data }: { data: InvoiceState }) {
   const subtotal = data.items.reduce((sum, x) => sum + (x.qty * x.rate), 0);
   const total = subtotal;
@@ -22,41 +22,61 @@ export default function InvoicePaper({ data }: { data: InvoiceState }) {
       <div><label>{pro ? "ISSUED TO" : "BILLED TO"}</label><h2>{data.customer || "Customer name"}</h2><p>{(data.address || "Customer billing address").split("\n").map((s, i) => <span key={i}>{s}<br /></span>)}</p>{data.customerGstin && <p><strong>GSTIN&nbsp;&nbsp;</strong>{data.customerGstin}</p>}{data.phone && <p>Phone&nbsp;&nbsp; {formatIndianMobile(data.phone)}</p>}{data.email && <p>Email&nbsp;&nbsp; {data.email}</p>}</div>
     </section>
     <table className="paper-items"><thead><tr><th>#</th><th>ITEM / DESCRIPTION</th><th>QTY</th><th>UNIT PRICE (Rs.)</th><th>AMOUNT (Rs.)</th></tr></thead><tbody>
-      {data.items.map((x, i) => <tr key={x.id}><td>{i + 1}</td><td>{x.product} ({x.pack})</td><td>{x.qty} pack</td><td>{x.rate.toFixed(2)}</td><td>{(x.qty * x.rate).toLocaleString("en-IN", { minimumFractionDigits: 2 })}</td></tr>)}
+      {data.items.map((x, i) => <tr key={x.id}><td>{i + 1}</td><td>
+        {x.product} (
+        {x.unit === "box"
+          ? `Box${x.boxDescription ? ` – ${x.boxDescription}` : ""}`
+          : x.pack}
+        )
+      </td>
+
+        <td>
+          {x.qty} {x.unit === "box" ? "box(es)" : "pack(s)"}
+        </td>
+
+        <td>
+          {x.rate.toFixed(2)} / {x.unit === "box" ? "box" : "pack"}
+        </td>
+
+        <td>
+          {(x.qty * x.rate).toLocaleString("en-IN", {
+            minimumFractionDigits: 2
+          })}
+        </td></tr>)}
     </tbody></table>
     <section className="paper-summary">
       <div className="paper-terms"><label>{pro ? "COMMERCIAL TERMS" : "PAYMENT TERMS"}</label>
         {(pro
-          ? [{ icon: Clock3, text: "Expected supply: Within 7 days" }, { icon: Info, text: "Prices are indicative and subject to confirmation" },  { icon: CreditCard, text: "Payment: UPI / Bank Transfer / Cash" }]
+          ? [{ icon: Clock3, text: "Expected supply: Within 7 days" }, { icon: Info, text: "Prices are indicative and subject to confirmation" }, { icon: CreditCard, text: "Payment: UPI / Bank Transfer / Cash" }]
           : [{ icon: CreditCard, text: "Payment: UPI / Bank Transfer / Cash" }, { icon: ReceiptText, text: "Please quote invoice number with payment" }, { icon: OctagonAlert, text: "Goods once sold will not be taken back. " }]
         ).map(({ icon: Icon, text }, i) => <p className="paper-term-row" key={i}><Icon className="paper-term-icon" size={14} strokeWidth={1.7} aria-hidden="true" /><span>{text}</span></p>)}
         {data.terms && <p className="custom-terms">{data.terms}</p>}
         {pro && (
-        <p className="paper-term-row">
-          <CalendarDays
-            className="paper-term-icon"
-            size={14}
-            strokeWidth={1.7}
-            aria-hidden="true"
-          />
-          <span>
-            <strong>Delivery days:</strong>{" "}
-            {data.deliveryDays.length > 0
-              ? DELIVERY_DAYS
+          <p className="paper-term-row">
+            <CalendarDays
+              className="paper-term-icon"
+              size={14}
+              strokeWidth={1.7}
+              aria-hidden="true"
+            />
+            <span>
+              <strong>Delivery days:</strong>{" "}
+              {data.deliveryDays.length > 0
+                ? DELIVERY_DAYS
                   .filter(day => data.deliveryDays.includes(day))
                   .join(", ")
-              : "To be confirmed"}
-          </span>
-        </p>
-      )}
-      {pro && data.orderConfirmed && (
-        <p className="paper-term-row">
-          <Sprout className="paper-term-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
-          <span>
-            <strong>Order Confirmed:</strong> {" "}Your seeds are now soaking and officially entering germination for a fresh, made-to-order harvest.
-          </span>
-        </p>
-      )}
+                : "To be confirmed"}
+            </span>
+          </p>
+        )}
+        {pro && data.orderConfirmed && (
+          <p className="paper-term-row">
+            <Sprout className="paper-term-icon" size={14} strokeWidth={1.7} aria-hidden="true" />
+            <span>
+              <strong>Order Confirmed:</strong> {" "}Your seeds are now soaking and officially entering germination for a fresh, made-to-order harvest.
+            </span>
+          </p>
+        )}
       </div>
       <div className="paper-totals">
         <div className="paper-grand">

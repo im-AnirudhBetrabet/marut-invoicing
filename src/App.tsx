@@ -7,7 +7,15 @@ import { PACKS, PRODUCTS } from "./lib/types";
 import { cleanIndianMobile, documentNumber, formatIndianMobile, money, serialFromNumber } from "./lib/money";
 
 const today                        = () => new Date().toISOString().slice(0, 10);
-const newLine                      = (): LineItem => ({ id: crypto.randomUUID(), product: PRODUCTS[0], pack: "100 g", qty: 1, rate: 0 });
+const newLine = (): LineItem => ({
+  id            : crypto.randomUUID(),
+  product       : PRODUCTS[0],
+  pack          : "100 g",
+  unit          : "pack",
+  boxDescription: "",
+  qty           : 1,
+  rate          : 0
+});
 const DELIVERY_DAYS: DeliveryDay[] = [ "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday", ];
 const initial                      = (): InvoiceState => ({
   kind        : "proforma",
@@ -53,7 +61,29 @@ export default function App() {
   const setKind = (kind: "proforma" | "sales") => setData(d => ({ ...d, kind, number: documentNumber(kind, d.issueDate, serialInput) }));
   const setIssueDate = (date: string) => setData(d => ({ ...d, issueDate: date, number: documentNumber(d.kind, date, serialInput) }));
   const setSerial = (value: string) => { const clean = value.replace(/\D/g, "").slice(0, 3); setSerialInput(clean); setData(d => ({ ...d, number: documentNumber(d.kind, d.issueDate, clean) })); };
-  const updateLine = (id: string, key: keyof LineItem, value: any) => setData(d => ({ ...d, items: d.items.map(x => x.id === id ? { ...x, [key]: value } : x) }));
+  const isFlower = (product: string) => product === "Mixed Edible Flowers";
+
+  const updateLine = ( id: string, key: keyof LineItem, value: any ) => setData(d => ({
+    ...d,
+    items: d.items.map(x => {
+      if (x.id !== id) return x;
+
+      if (key === "product") {
+        const product = value as LineItem["product"];
+
+        return {
+          ...x,
+          product,
+          unit: isFlower(product) ? "box" : "pack",
+          boxDescription: isFlower(product)
+            ? x.boxDescription
+            : ""
+        };
+      }
+
+      return { ...x, [key]: value };
+    })
+  }));
   const addLine = () => update("items", [...data.items, newLine()]);
   const reset = () => { setData(initial()); setSerialInput(""); setNotice("A fresh invoice has been started."); };
   const saveSession = () => {
@@ -177,14 +207,85 @@ export default function App() {
           </div></div>
           <div className="section-card"><div className="section-heading"><h2><span>05</span> Line items</h2><button className="small-add" onClick={addLine}><Plus size={14} /> Add item</button></div>
             <div className="item-head"><span>PRODUCT</span><span>PACK</span><span>QTY</span><span>UNIT PRICE (Rs.)</span><span>AMOUNT</span><span /></div>
-            {data.items.map(item => <div className="item-row" key={item.id}>
-              <select value={item.product} onChange={e => updateLine(item.id, "product", e.target.value)}>{PRODUCTS.map(p => <option key={p}>{p}</option>)}</select>
-              <select value={item.pack} onChange={e => updateLine(item.id, "pack", e.target.value)}>{PACKS.map(p => <option key={p}>{p}</option>)}</select>
-              <input type="number" min="1" value={item.qty} onChange={e => updateLine(item.id, "qty", Math.max(1, Number(e.target.value)))} />
-              <input type="number" min="0" step=".01" value={item.rate || ""} placeholder="0.00" onChange={e => updateLine(item.id, "rate", Math.max(0, Number(e.target.value)))} />
-              <b>{money(item.qty * item.rate)}</b>
-              <button className="remove-item" onClick={() => update("items", data.items.filter(x => x.id !== item.id))} aria-label="Remove item"><Trash2 size={15} /></button>
-            </div>)}
+            {data.items.map(item => (
+              <div className="item-row" key={item.id}>
+
+                <select
+                  value={item.product}
+                  onChange={e =>
+                    updateLine(item.id, "product", e.target.value)
+                  }
+                >
+                  {PRODUCTS.map(p => (
+                    <option key={p}>{p}</option>
+                  ))}
+                </select>
+
+                {item.unit === "box" ? (
+                  <input
+                    value={item.boxDescription}
+                    onChange={e =>
+                      updateLine(item.id, "boxDescription", e.target.value)
+                    }
+                    placeholder="e.g. Box of 6 flowers"
+                    maxLength={80}
+                  />
+                ) : (
+                  <select
+                    value={item.pack}
+                    onChange={e =>
+                      updateLine(item.id, "pack", e.target.value)
+                    }
+                  >
+                    {PACKS.map(p => (
+                      <option key={p}>{p}</option>
+                    ))}
+                  </select>
+                )}
+
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  value={item.qty}
+                  onChange={e =>
+                    updateLine(
+                      item.id,
+                      "qty",
+                      Math.max(1, Math.floor(Number(e.target.value) || 1))
+                    )
+                  }
+                />
+
+                <input
+                  type="number"
+                  min="0"
+                  step=".01"
+                  value={item.rate || ""}
+                  placeholder="0.00"
+                  onChange={e =>
+                    updateLine(
+                      item.id,
+                      "rate",
+                      Math.max(0, Number(e.target.value))
+                    )
+                  }
+                />
+
+                <b>{money(item.qty * item.rate)}</b>
+
+                <button
+                  className="remove-item"
+                  onClick={() =>
+                    update("items", data.items.filter(x => x.id !== item.id))
+                  }
+                  aria-label="Remove item"
+                >
+                  <Trash2 size={15} />
+                </button>
+
+              </div>
+            ))}
             <div className="items-foot"><span>{data.items.length} line item(s)</span><b>{data.kind === "proforma" ? "Estimated total" : "Amount charged"} <strong>{money(subtotal)}</strong></b></div>
           </div>
           <div className="section-card"><h2><span>06</span> Commercial terms & notes</h2><div className="form-grid two">

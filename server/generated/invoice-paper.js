@@ -137,15 +137,22 @@ function InvoicePaper({ data }) {
         /* @__PURE__ */ jsxs("td", { children: [
           x.product,
           " (",
-          x.pack,
+          x.unit === "box" ? `Box${x.boxDescription ? ` \u2013 ${x.boxDescription}` : ""}` : x.pack,
           ")"
         ] }),
         /* @__PURE__ */ jsxs("td", { children: [
           x.qty,
-          " pack"
+          " ",
+          x.unit === "box" ? "box(es)" : "pack(s)"
         ] }),
-        /* @__PURE__ */ jsx("td", { children: x.rate.toFixed(2) }),
-        /* @__PURE__ */ jsx("td", { children: (x.qty * x.rate).toLocaleString("en-IN", { minimumFractionDigits: 2 }) })
+        /* @__PURE__ */ jsxs("td", { children: [
+          x.rate.toFixed(2),
+          " / ",
+          x.unit === "box" ? "box" : "pack"
+        ] }),
+        /* @__PURE__ */ jsx("td", { children: (x.qty * x.rate).toLocaleString("en-IN", {
+          minimumFractionDigits: 2
+        }) })
       ] }, x.id)) })
     ] }),
     /* @__PURE__ */ jsxs("section", { className: "paper-summary", children: [

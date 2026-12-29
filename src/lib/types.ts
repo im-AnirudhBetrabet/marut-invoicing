@@ -7,7 +7,7 @@ export interface LineItem {
   id            : string;
   product       : Product;
   pack          : "15 g" | "25 g" | "50 g" | "60 g" | "100 g" | "250 g" | "500 g";
-  unit          : "pack" | "box";
+  unit          : "pack" | "box" | "tray";
   boxDescription: string;
   qty           : number;
   rate          : number;

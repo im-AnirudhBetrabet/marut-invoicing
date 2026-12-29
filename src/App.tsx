@@ -62,6 +62,7 @@ export default function App() {
   const setIssueDate = (date: string) => setData(d => ({ ...d, issueDate: date, number: documentNumber(d.kind, date, serialInput) }));
   const setSerial = (value: string) => { const clean = value.replace(/\D/g, "").slice(0, 3); setSerialInput(clean); setData(d => ({ ...d, number: documentNumber(d.kind, d.issueDate, clean) })); };
   const isFlower = (product: string) => product === "Mixed Edible Flowers";
+  const isMicrogreen = (product: string) => product.endsWith("Microgreens");
 
   const updateLine = ( id: string, key: keyof LineItem, value: any ) => setData(d => ({
     ...d,
@@ -74,10 +75,8 @@ export default function App() {
         return {
           ...x,
           product,
-          unit: isFlower(product) ? "box" : "pack",
-          boxDescription: isFlower(product)
-            ? x.boxDescription
-            : ""
+          unit: isFlower(product) ? "box" : (isMicrogreen(product) && x.unit === "tray" ? "tray" : "pack"),
+          boxDescription: isFlower(product) ? x.boxDescription : ""
         };
       }
 
@@ -206,7 +205,7 @@ export default function App() {
             <label className="span-two">Billing address<textarea value={data.address} onChange={e => update("address", e.target.value)} placeholder={"Street / locality\nCity, State – PIN, India"} rows={2} /></label>
           </div></div>
           <div className="section-card"><div className="section-heading"><h2><span>05</span> Line items</h2><button className="small-add" onClick={addLine}><Plus size={14} /> Add item</button></div>
-            <div className="item-head"><span>PRODUCT</span><span>PACK</span><span>QTY</span><span>UNIT PRICE (Rs.)</span><span>AMOUNT</span><span /></div>
+            <div className="item-head"><span>PRODUCT</span><span>FORMAT</span><span>QTY</span><span>UNIT PRICE (Rs.)</span><span>AMOUNT</span><span /></div>
             {data.items.map(item => (
               <div className="item-row" key={item.id}>
 
@@ -224,22 +223,21 @@ export default function App() {
                 {item.unit === "box" ? (
                   <input
                     value={item.boxDescription}
-                    onChange={e =>
-                      updateLine(item.id, "boxDescription", e.target.value)
-                    }
+                    onChange={e => updateLine(item.id, "boxDescription", e.target.value)}
                     placeholder="e.g. Box of 6 flowers"
                     maxLength={80}
                   />
                 ) : (
                   <select
-                    value={item.pack}
-                    onChange={e =>
-                      updateLine(item.id, "pack", e.target.value)
-                    }
+                    value={item.unit === "tray" ? "tray" : `pack:${item.pack}`}
+                    onChange={e => {
+                      const value = e.target.value;
+                      if (value === "tray") updateLine(item.id, "unit", "tray");
+                      else updateLine(item.id, "pack", value.replace("pack:", ""));
+                    }}
                   >
-                    {PACKS.map(p => (
-                      <option key={p}>{p}</option>
-                    ))}
+                    {isMicrogreen(item.product) && <option value="tray">Live Tray · Standard</option>}
+                    {PACKS.map(p => <option key={p} value={`pack:${p}`}>Harvested · {p}</option>)}
                   </select>
                 )}
 

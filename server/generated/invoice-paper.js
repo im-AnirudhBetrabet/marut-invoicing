@@ -137,18 +137,18 @@ function InvoicePaper({ data }) {
         /* @__PURE__ */ jsxs("td", { children: [
           x.product,
           " (",
-          x.unit === "box" ? `Box${x.boxDescription ? ` \u2013 ${x.boxDescription}` : ""}` : x.pack,
+          x.unit === "box" ? `Box${x.boxDescription ? ` \u2013 ${x.boxDescription}` : ""}` : x.unit === "tray" ? "LIVE TRAY \xB7 Standard" : `Harvested \xB7 ${x.pack}`,
           ")"
         ] }),
         /* @__PURE__ */ jsxs("td", { children: [
           x.qty,
           " ",
-          x.unit === "box" ? "box(es)" : "pack(s)"
+          x.unit === "box" ? "box(es)" : x.unit === "tray" ? "tray(s)" : "pack(s)"
         ] }),
         /* @__PURE__ */ jsxs("td", { children: [
           x.rate.toFixed(2),
           " / ",
-          x.unit === "box" ? "box" : "pack"
+          x.unit === "box" ? "box" : x.unit === "tray" ? "tray" : "pack"
         ] }),
         /* @__PURE__ */ jsx("td", { children: (x.qty * x.rate).toLocaleString("en-IN", {
           minimumFractionDigits: 2

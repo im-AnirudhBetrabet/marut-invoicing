@@ -26,16 +26,16 @@ export default function InvoicePaper({ data }: { data: InvoiceState }) {
         {x.product} (
         {x.unit === "box"
           ? `Box${x.boxDescription ? ` – ${x.boxDescription}` : ""}`
-          : x.pack}
+          : x.unit === "tray" ? "LIVE TRAY · Standard" : `Harvested · ${x.pack}`}
         )
       </td>
 
         <td>
-          {x.qty} {x.unit === "box" ? "box(es)" : "pack(s)"}
+          {x.qty} {x.unit === "box" ? "box(es)" : x.unit === "tray" ? "tray(s)" : "pack(s)"}
         </td>
 
         <td>
-          {x.rate.toFixed(2)} / {x.unit === "box" ? "box" : "pack"}
+          {x.rate.toFixed(2)} / {x.unit === "box" ? "box" : x.unit === "tray" ? "tray" : "pack"}
         </td>
 
         <td>

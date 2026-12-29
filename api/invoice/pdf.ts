@@ -14,7 +14,7 @@ export type DocKind = "proforma" | "sales";
 export type Product = "Pak Choi Microgreens" | "Pink Radish Microgreens" | "Purple Radish Microgreens" | "Red Radish Microgreens" | "White Radish Microgreens" | "Broccoli Microgreens" | "Fenugreek Microgreens" | "Pea Shoots Microgreens" | "Sunflower Microgreens" | "Mustard Microgreens" | "Mixed Microgreens" | "Green Moong dal Sprouts" | "Black Channa Sprouts" | "Horsegram Sprouts" | "Black Eyed Pea Sprouts" | "Green Pea Sprouts" | "Fenugreek Sprouts" | "Mixed Sprouts" | "Mixed Edible Flowers";
 export const PRODUCTS: Product[] = ["Pak Choi Microgreens", "Pink Radish Microgreens", "Purple Radish Microgreens", "Red Radish Microgreens", "White Radish Microgreens", "Broccoli Microgreens", "Fenugreek Microgreens", "Pea Shoots Microgreens", "Sunflower Microgreens", "Mustard Microgreens", "Mixed Microgreens", "Green Moong dal Sprouts", "Black Channa Sprouts", "Horsegram Sprouts", "Black Eyed Pea Sprouts", "Green Pea Sprouts", "Fenugreek Sprouts", "Mixed Sprouts", "Mixed Edible Flowers"];
 type DeliveryDay = | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
-export interface LineItem { id: string; product: Product; pack: "15 g" | "25 g" | "50 g" | "60 g" | "100 g" | "250 g" | "500 g"; unit: "pack" | "box"; boxDescription: string; qty: number; rate: number; }
+export interface LineItem { id: string; product: Product; pack: "15 g" | "25 g" | "50 g" | "60 g" | "100 g" | "250 g" | "500 g"; unit: "pack" | "box" | "tray"; boxDescription: string; qty: number; rate: number; }
 export interface InvoiceState {
   kind: DocKind; number: string; issueDate: string; validUntil: string; reference: string;
   customer: string; customerGstin: string; showGstin: boolean; gstin: string; phone: string; email: string; address: string; items: LineItem[];
@@ -52,9 +52,13 @@ function normalizeInvoice(input: unknown): InvoiceState | null {
     const row = item as Record<string, unknown>;
     if (!PRODUCTS.includes(row.product as never)) return null;
     const product = row.product as LineItem["product"];
-    const unit = row.unit === "box" && product === "Mixed Edible Flowers" ? "box" : "pack";
+    const isMicrogreen = product.endsWith("Microgreens");
+    const unit: LineItem["unit"] = product === "Mixed Edible Flowers"
+      ? "box"
+      : row.unit === "tray" && isMicrogreen ? "tray" : "pack";
     if (unit === "pack" && !PACKS.includes(row.pack as never)) return null;
     if (product === "Mixed Edible Flowers" && row.unit !== "box") return null;
+    if (row.unit === "tray" && !isMicrogreen) return null;
     items.push({
       id: text(row.id, 80) || crypto.randomUUID(),
       product,

@@ -61,7 +61,7 @@ export default function App() {
   const setKind = (kind: "proforma" | "sales") => setData(d => ({ ...d, kind, number: documentNumber(kind, d.issueDate, serialInput) }));
   const setIssueDate = (date: string) => setData(d => ({ ...d, issueDate: date, number: documentNumber(d.kind, date, serialInput) }));
   const setSerial = (value: string) => { const clean = value.replace(/\D/g, "").slice(0, 3); setSerialInput(clean); setData(d => ({ ...d, number: documentNumber(d.kind, d.issueDate, clean) })); };
-  const isFlower = (product: string) => product === "Mixed Edible Flowers";
+  const isFlower = (product: string) => product === "Mixed Edible Flowers" || product === "Dianthus Edible Flowers";
   const isMicrogreen = (product: string) => product.endsWith("Microgreens");
 
   const updateLine = ( id: string, key: keyof LineItem, value: any ) => setData(d => ({

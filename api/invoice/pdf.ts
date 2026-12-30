@@ -11,8 +11,8 @@ const MAX_ITEMS = 100;
 const MAX_BODY_BYTES = 180_000;
 const PAPER = "#ffffff";
 export type DocKind = "proforma" | "sales";
-export type Product = "Pak Choi Microgreens" | "Pink Radish Microgreens" | "Purple Radish Microgreens" | "Red Radish Microgreens" | "White Radish Microgreens" | "Broccoli Microgreens" | "Fenugreek Microgreens" | "Pea Shoots Microgreens" | "Sunflower Microgreens" | "Mustard Microgreens" | "Mixed Microgreens" | "Green Moong dal Sprouts" | "Black Channa Sprouts" | "Horsegram Sprouts" | "Black Eyed Pea Sprouts" | "Green Pea Sprouts" | "Fenugreek Sprouts" | "Mixed Sprouts" | "Mixed Edible Flowers";
-export const PRODUCTS: Product[] = ["Pak Choi Microgreens", "Pink Radish Microgreens", "Purple Radish Microgreens", "Red Radish Microgreens", "White Radish Microgreens", "Broccoli Microgreens", "Fenugreek Microgreens", "Pea Shoots Microgreens", "Sunflower Microgreens", "Mustard Microgreens", "Mixed Microgreens", "Green Moong dal Sprouts", "Black Channa Sprouts", "Horsegram Sprouts", "Black Eyed Pea Sprouts", "Green Pea Sprouts", "Fenugreek Sprouts", "Mixed Sprouts", "Mixed Edible Flowers"];
+export type Product = "Pak Choi Microgreens" | "Pink Radish Microgreens" | "Purple Radish Microgreens" | "Red Radish Microgreens" | "White Radish Microgreens" | "Broccoli Microgreens" | "Fenugreek Microgreens" | "Pea Shoots Microgreens" | "Sunflower Microgreens" | "Mustard Microgreens" | "Mixed Microgreens" | "Green Moong dal Sprouts" | "Black Channa Sprouts" | "Horsegram Sprouts" | "Black Eyed Pea Sprouts" | "Green Pea Sprouts" | "Fenugreek Sprouts" | "Mixed Sprouts" | "Mixed Edible Flowers" | "Dianthus Edible Flowers";
+export const PRODUCTS: Product[] = ["Pak Choi Microgreens", "Pink Radish Microgreens", "Purple Radish Microgreens", "Red Radish Microgreens", "White Radish Microgreens", "Broccoli Microgreens", "Fenugreek Microgreens", "Pea Shoots Microgreens", "Sunflower Microgreens", "Mustard Microgreens", "Mixed Microgreens", "Green Moong dal Sprouts", "Black Channa Sprouts", "Horsegram Sprouts", "Black Eyed Pea Sprouts", "Green Pea Sprouts", "Fenugreek Sprouts", "Mixed Sprouts", "Mixed Edible Flowers", "Dianthus Edible Flowers"];
 type DeliveryDay = | "Monday" | "Tuesday" | "Wednesday" | "Thursday" | "Friday" | "Saturday" | "Sunday";
 export interface LineItem { id: string; product: Product; pack: "15 g" | "25 g" | "50 g" | "60 g" | "100 g" | "250 g" | "500 g"; unit: "pack" | "box" | "tray"; boxDescription: string; qty: number; rate: number; }
 export interface InvoiceState {
@@ -53,11 +53,17 @@ function normalizeInvoice(input: unknown): InvoiceState | null {
     if (!PRODUCTS.includes(row.product as never)) return null;
     const product = row.product as LineItem["product"];
     const isMicrogreen = product.endsWith("Microgreens");
-    const unit: LineItem["unit"] = product === "Mixed Edible Flowers"
+    const isFlower =
+      product === "Mixed Edible Flowers" ||
+      product === "Dianthus Edible Flowers";
+
+    const unit: LineItem["unit"] = isFlower
       ? "box"
-      : row.unit === "tray" && isMicrogreen ? "tray" : "pack";
+      : row.unit === "tray" && isMicrogreen
+        ? "tray"
+        : "pack";
     if (unit === "pack" && !PACKS.includes(row.pack as never)) return null;
-    if (product === "Mixed Edible Flowers" && row.unit !== "box") return null;
+    if (isFlower && row.unit !== "box") return null;
     if (row.unit === "tray" && !isMicrogreen) return null;
     items.push({
       id: text(row.id, 80) || crypto.randomUUID(),
